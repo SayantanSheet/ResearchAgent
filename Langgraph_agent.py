@@ -71,12 +71,19 @@ app = graph.compile(checkpointer=InMemorySaver())  # checkpointer = memory betwe
 if __name__ == "__main__":
     # thread_id = one conversation. recursion_limit = like our max_steps.
     config = {"configurable": {"thread_id": "chat-1"}, "recursion_limit": 12}
-    print("Ask anything. Type 'exit' to quit.")
+    print("Ask anything. Type 'memory' to see what is saved, 'exit' to quit.")
     while True:
         question = input("\nYou: ").strip()
         if question.lower() in ("exit", "quit"):
             break
         if not question:
+            continue
+        if question.lower() == "memory":
+            # Look inside the checkpointer: everything saved in this thread so far.
+            saved = app.get_state(config).values.get("messages", [])
+            print(f"(memory has {len(saved)} messages)")
+            for m in saved:
+                print(f"  {m.type:<6} {str(m.content or m.tool_calls)[:70]!r}")
             continue
         # stream = see each step (each box the graph visits) as it happens
         for step in app.stream({"messages": [("user", question)]}, config, stream_mode="updates"):
